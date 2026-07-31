@@ -57,9 +57,10 @@ Full process details: `references/process.md` and `references/phase2.md`.
 
 ## Scheduling
 
-**Claude Code Cloud:** preview.claude.ai/code → Scheduled → Daily 09:00 AM
-
-**Local:** `0 9 * * * claude -p "run /no-more-fomo and save the digest" --allowedTools "Bash,Read,Write,Glob"`
+Each invocation produces one bounded digest. Configure recurrence through the
+current host's native scheduler, or invoke manually when the host has none.
+Keep scheduling, completion notification, and archive location in the
+automation configuration rather than embedding a host command here.
 
 ## Fallback
 
