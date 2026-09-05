@@ -53,22 +53,12 @@ Users can also add any handle via arguments: `/no-more-fomo @someone`
 
 **Transcript retrieval (Phase 2 — automatic, no flag needed):**
 
-Primary method uses youtube-transcript:
-```bash
-# Step 1: Find YouTube URL for the episode
-yt-dlp --flat-playlist "ytsearch1:PODCAST_NAME EPISODE_TITLE" --print url
-
-# Step 2: Download transcript with chapters and speaker detection
-bun ~/.claude/plugins/ljg-skills/.agents/skills/baoyu-youtube-transcript/scripts/main.ts VIDEO_URL \
-  --chapters --speakers \
-  --languages en,zh \
-  --output-dir ~/no-more-fomo/.cache/pods
-```
-
-**Fallback chain** (if youtube-transcript fails or is not installed):
-1. `yt-dlp --write-auto-sub --sub-lang en --skip-download` — auto-generated subtitles
-2. `curl -s "https://r.jina.ai/POST_URL"` — Substack transcript (Latent Space, Dwarkesh)
-3. Keep basic episode entry (title + description only)
+Use available published transcripts, native media transcription or installed
+caption adapters. Verify episode identity and keep timestamped source evidence.
+A captions-only summary reports that limitation; metadata-only episodes retain
+title/description without claiming a deep summary. Caches preserve source URL,
+retrieval date and actual modality coverage. Visual demos need selective player/
+frame inspection; ordinary feed collection remains RSS/API based.
 
 ## arxiv Papers (Topic-filtered)
 

@@ -4,17 +4,16 @@ Runs in the same session immediately after Phase 1 saves the digest. Skip entire
 
 ## Step A: Parallel Network Requests
 
-Launch ALL as parallel Bash tool calls:
+Batch independent retrievals using available tools; serialize shared browser state.
 
 **Podcast transcripts** (if `podcasts.depth` is `full`, default):
 For each new episode (up to `max_episodes` per podcast, default 3).
 Check cache first: `~/no-more-fomo/.cache/pods/{channel}/{episode}/summary.md`
 
-```bash
-bun ~/.claude/plugins/ljg-skills/.agents/skills/baoyu-youtube-transcript/scripts/main.ts VIDEO_URL \
-  --chapters --speakers --languages en,zh \
-  --output-dir ~/no-more-fomo/.cache/pods
-```
+Retrieve an episode's published transcript, native speech transcription or
+timestamped captions through an available adapter. Save source URL, language,
+caption origin, inspected intervals and missing modalities alongside the summary.
+If only title/description is available, keep a metadata-only episode entry.
 
 **Topic Search** (if `topic_search.enabled`, default true):
 For each hot topic from step 6.5 (max 5):
@@ -33,9 +32,8 @@ curl -s "https://s.jina.ai/latest%20TOPIC%20research%202026"
 **Podcast structured summaries** — for each episode with transcript:
 
 1. Read transcript from `~/no-more-fomo/.cache/pods/{channel}/{title}/transcript.md`
-2. Reference speaker identification prompt at:
-   `~/.claude/plugins/ljg-skills/.agents/skills/baoyu-youtube-transcript/prompts/speaker-transcript.md`
-3. Identify speakers (host vs guest) from video metadata
+2. Use supplied speaker identities or corroborated transcript/audio context.
+3. Metadata lists guests but does not identify every utterance; retain anonymous labels when uncertain
 4. Generate structured summary in configured `language`:
 
 ```markdown
@@ -45,8 +43,11 @@ curl -s "https://s.jina.ai/latest%20TOPIC%20research%202026"
 - *[Chapter Title]* — [1-2 sentence summary]
 
 **关键引用:**
-> **[Speaker Name]:** "[Translated quote]" [HH:MM:SS]
+> **[Speaker Name]:** "[Short quotation; mark translation/caption-derived status]" [HH:MM:SS]
 ```
+
+For claims about screens or actions inspect the relevant video intervals; captions
+alone support speech only. Missing audio or sampled frames limit coverage.
 
 5. Cache summary to `~/no-more-fomo/.cache/pods/{channel}/{title}/summary.md`
 
@@ -70,7 +71,7 @@ Types: 博客, 会议, 报告, 教程
 
 Read `~/no-more-fomo/YYYY-MM-DD.md` and apply:
 
-1. **Podcasts:** Replace `⏳ 深度摘要生成中...` → structured summary
+1. **Podcasts:** Replace any pending-summary marker with completed analysis or an explicit unavailable/partial status; never leave a fictional running task
 2. **Topic Search:** Append `> 社区热议:` blockquote after matching entries
 3. **Discovery:** Insert `## 发现` section before Sources line
 4. **Update Sources line** to include Phase 2 counts

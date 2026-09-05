@@ -21,7 +21,7 @@ Daily AI intelligence briefing: Twitter KOLs + AI lab blogs + tech podcasts + ar
 
 ## Process Overview
 
-1. **Fetch** — all sources in parallel (see `references/sources.md` for full list)
+1. **Fetch** — independent source batches when available (see `references/sources.md` for full list)
 2. **Filter** — 24h for Twitter/HN, 7 days for blogs/podcasts
 3. **Enrich** — fetch abstracts, repo descriptions, resolve URLs
 4. **Categorize** — 10 sections from Models to Discovery
@@ -49,11 +49,11 @@ Full process details: `references/process.md` and `references/phase2.md`.
 ## Key Rules
 
 - Every digest item MUST have at least one clickable `[link](URL)`
-- ALL fetches must be parallel (never sequential)
+- Prefer bounded parallel RSS/API fetches; serialize dependent work and shared browser state.
 - xreach JSON: `.items[]` (not `.data.items[]`), no `.entities.urls` field
 - Construct tweet links from `.id`: `https://x.com/HANDLE/status/ID`
 - Dedup against previous day's digest
-- Rate limit: batch Twitter into 4 groups, retry after 10s
+- Adapt batching to observed rate limits; report unavailable sources without inventing coverage.
 
 ## Scheduling
 
@@ -62,7 +62,14 @@ current host's native scheduler, or invoke manually when the host has none.
 Keep scheduling, completion notification, and archive location in the
 automation configuration rather than embedding a host command here.
 
-## Fallback
+## Evidence and fallback
+
+Use native/structured reading or optional adapters as available. Keep RSS/API,
+deduplication and caches for inexpensive breadth; use visual/media inspection
+only for items whose claims require it. Mark abstract-, metadata- or caption-only
+coverage. Never promote these to full-paper or full-video analysis.
+
+Optional HTTP fallbacks:
 
 - xreach fails → `curl -s "https://r.jina.ai/https://twitter.com/HANDLE"`
 - HN API fails → `curl -s "https://r.jina.ai/https://news.ycombinator.com"`

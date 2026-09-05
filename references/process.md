@@ -1,17 +1,17 @@
 # Process — Phase 1
 
-## Prerequisites
+## Available adapters
 
-- **xreach** (`npm i -g xreach-cli`) — Twitter/X data. Requires auth: `xreach auth`
-- **curl** — RSS feeds and HN API (standard on all systems)
-- **Jina Reader** — free, no auth needed (`https://r.jina.ai/URL`)
-- **baoyu-youtube-transcript** (optional) — podcast transcript download. Path: `~/.claude/plugins/ljg-skills/.agents/skills/baoyu-youtube-transcript`. Falls back to yt-dlp.
-- **bun** (optional) — runtime for youtube-transcript scripts
-- **yt-dlp** — podcast YouTube subtitles (fallback)
+Use native search/readers or configured structured integrations where appropriate.
+Optional CLI adapters include xreach for social feeds, HTTP clients for RSS/APIs
+and yt-dlp for timestamped captions. Discover installations; no personal plugin
+path is required. Do not change authentication or install packages automatically.
 
-## Step 1: Fetch All Sources (PARALLEL)
+## Step 1: Fetch sources
 
-Launch ALL fetches in parallel. **First read `~/.no-more-fomo/config.yaml` if it exists, then merge with defaults.**
+Read `~/.no-more-fomo/config.yaml` if present and merge with defaults. Prefer
+bounded independent RSS/API batches; serialize shared browser operations. Keep
+the raw source dates/URLs and report unavailable feeds.
 
 **CRITICAL — Filter at fetch time.** Pipe xreach output through jq to keep only relevant tweets (~30KB → ~2KB/account).
 
@@ -28,14 +28,8 @@ CUTOFF=$(date -u -v-24H +"%Y-%m-%dT%H:%M:%S" 2>/dev/null || date -u -d "24 hours
 xreach tweets @HANDLE --json -n N | jq --arg cutoff "$CUTOFF" '[.items[] | select(.isRetweet==false or .isQuote==true) | select(.createdAt | strptime("%a %b %d %H:%M:%S %z %Y") | strftime("%Y-%m-%dT%H:%M:%S") > $cutoff) | {id,text: .text[:300],createdAt,likeCount,retweetCount,isQuote}]'
 ```
 
-**Batching (4 batches to avoid rate limits):**
-- Batch 1: High volume (@_akhaliq -n50, @dotey -n30)
-- Batch 2: KOLs (karpathy, bcherny, oran_ge, trq212, swyx, emollick)
-- Batch 3: More KOLs (drjimfan, simonw, hardmaru, ylecun)
-- Batch 4: Company accounts (cursor_ai, AnthropicAI, OpenAI, GoogleDeepMind)
-- Tier 2 (only with `--full`): xai, WindsurfAI, cognition, replit, huggingface, llama_index
-
-**Rate limiting:** xreach may return `"Rate limit exceeded"` after ~15 accounts. Wait 10s and retry.
+Batch according to configured sources and observed limits; honor retry guidance
+without assuming a fixed number of accounts or an obligatory delay.
 
 **AI Lab Blogs:**
 ```bash
@@ -116,7 +110,12 @@ curl -s "https://r.jina.ai/https://lwn.net/headlines/newrss"
 
 ## Step 4: Enrich
 
-After filtering, enrich all unique URLs in parallel:
+After filtering, enrich unique URLs using independent requests where possible.
+Keep metadata/abstract-level summaries labeled; technical or visual claims need
+relevant full text, figures or inspected media. Do not open a visual browser for
+every ordinary feed item.
+
+Optional adapter examples:
 
 **arxiv papers:** `curl -s "https://r.jina.ai/https://arxiv.org/abs/PAPER_ID" | head -80`
 Extract: title, authors (first 3), abstract (first 2 sentences).
@@ -149,13 +148,13 @@ Extract: title, authors (first 3), abstract (first 2 sentences).
 
 ## Step 6: Format & Output
 
-Save to `~/no-more-fomo/YYYY-MM-DD.md`. See `references/template.md` for full output format.
+Save to `~/no-more-fomo/YYYY-MM-DD.md`. Use the section format below and the bundled `template/digest.html` renderer layout.
 
 Primary digest is always in English. After saving, automatically translate to Chinese as `YYYY-MM-DD-zh.md` (skip with `--en-only`).
 
 ## Step 7: Relevance Check
 
-If user has CLAUDE.md or memory files with project keywords, tag matching items with `[RELEVANT]`.
+If the project has AGENTS.md, CLAUDE.md or relevant project knowledge files with project keywords, tag matching items with `[RELEVANT]`.
 
 ## Step 8: Summary to User
 
@@ -170,11 +169,11 @@ Print concise summary:
 | Mistake | Fix |
 |---------|-----|
 | Including all retweets | Only quote tweets with commentary |
-| Sequential fetching | ALL fetches must be parallel |
+| Shared browser contention | Parallelize independent requests, not one mutable tab |
 | Using `.data.items[]` for xreach | Correct: `.items[]` |
 | Using `.entities.urls` for xreach | Does not exist. Use `.id` for tweet links |
 | Items without reference links | Every item needs at least one `[link](URL)` |
 | Highlights without links | 今日要点 MUST end with `\| [link](URL)` |
 | Ignoring dedup | Same URL from Twitter + HN = one entry |
-| xreach rate limiting | Use 4 batches, retry after 10s |
+| Rate limiting | Adapt batch size and honor server retry guidance |
 | Repeating yesterday's headlines | Read previous day's .md, exclude duplicates |
