@@ -76,17 +76,78 @@ Read `~/no-more-fomo/YYYY-MM-DD.md` and apply:
 3. **Discovery:** Insert `## 发现` section before Sources line
 4. **Update Sources line** to include Phase 2 counts
 
+## Step C2: Write per-item detail pages (default ON, skip with `--no-brief`)
+
+**Every** news item gets its own clickable **detail page** — the three-question
+explainer for that single item, with the source ref link(s) beside the title.
+This covers highlights AND every section item (dedupe: the same news appearing in
+two sections shares ONE slug/page).
+
+Two parts:
+
+**(a) Tag every digest item with a slug.** In the digest markdown, append
+`{#slug}` to the end of each item line (highlights included), where slug is the
+item's **English title in kebab-case** (`gpt-live`, `gitlost`, `swe-1-7`). render.js
+strips the marker and turns the item into a link to `YYYY-MM-DD[-zh]--<slug>.html`.
+Reuse the same slug for the same news across sections.
+
+**(b) Author `YYYY-MM-DD[-zh]-details.md`** — one block per UNIQUE item:
+
+```markdown
+# Explainers — YYYY-MM-DD       <!-- ignored page title -->
+
+## OpenAI releases GPT-Live {#gpt-live}
+kicker: Models & Releases                   <!-- optional section label above title -->
+ref: [OpenAI announcement](url) · [HN thread](url)  <!-- source links, shown beside the title -->
+### What's this about?
+<1–3 plain sentences>
+### What exactly is a "voice model"?
+<define the one term from scratch, everyday analogy>
+### What's the community saying?
+Signal: HN NNN points, NNN comments         <!-- one-line signal → green badge -->
+1. <discussion topic>
+2. <discussion topic>
+3. <discussion topic>
+<!-- if no discussion signal, replace Q3 with "Why does it matter?" + significance -->
+
+## <next unique item> {#slug}
+...
+```
+
+Rules:
+- The zh file uses Chinese headings (这是在讲什么? / 「XXX」到底是什么? /
+  网友都在讨论什么? / 为什么值得注意?) and `信号:` for the signal line — the
+  renderer accepts both `Signal:` and `信号:`.
+- Depth scales with signal: items with real HN/community discussion get the full
+  three questions incl. a numbered "what's the community saying"; long-tail papers
+  get what's-this-about / the-one-term / why-it-matters (2–4 sentences each).
+- Every `## ` slug MUST also appear as a `{#slug}` on the matching digest item(s),
+  or that item won't link. Conversely every slug used in the digest MUST have a
+  block here, or the link 404s.
+- Do this for each language you generate a digest for (en + zh).
+
 ## Step D: Generate HTML
 
 ```bash
+# detail pages → one HTML per item (render FIRST so links resolve)
+bun /path/to/no-more-fomo/scripts/render-details.js ~/no-more-fomo/YYYY-MM-DD-details.md
+
+# digest → HTML (turns every {#slug}-tagged item into a link to its detail page)
 bun /path/to/no-more-fomo/scripts/render.js ~/no-more-fomo/YYYY-MM-DD.md
 ```
+
+Verify after rendering: no leftover `{#slug}` text in the digest HTML, and every
+`--<slug>.html` referenced by the digest actually exists (no broken links).
 
 Features:
 - Three view layouts: newspaper (default), sidebar, grid
 - Light/dark theme with system preference
-- `中/EN` button navigates between `.html` ↔ `-zh.html`
-- render.js supports both English AND Chinese section headings
+- The language button cycles through the locales registered in `scripts/l10n.js`
+  (default en ↔ zh, navigating `.html` ↔ `-zh.html`)
+- All chrome/UI strings come from `scripts/l10n.js` — to support another
+  language, add a locale entry there plus its section names in
+  `scripts/render.js` `SECTIONS`, and generate `YYYY-MM-DD<suffix>.md` digests
+- render.js matches section headings in any registered language
 
 For `--quick` mode: run this at end of Phase 1.
 
