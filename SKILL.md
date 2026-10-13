@@ -27,6 +27,7 @@ Daily AI intelligence briefing: Twitter KOLs + AI lab blogs + tech podcasts + ar
 4. **Categorize** — 10 sections from Models to Discovery
 5. **Output** — save to `~/no-more-fomo/YYYY-MM-DD.md` + HTML render
 6. **Phase 2** — podcast deep summaries, topic search, discovery (skip with `--quick`)
+7. **Deploy** — publish the HTML to an S3 static website, only if the user configured a bucket (skip with `--no-deploy`)
 
 Full process details: `references/process.md` and `references/phase2.md`.
 
@@ -45,6 +46,7 @@ Full process details: `references/process.md` and `references/phase2.md`.
 | `--no-html` | Only .md, skip HTML |
 | `--en-only` | Skip Chinese translation |
 | `--query "term"` | Add custom HN search query |
+| `--no-deploy` | Skip the S3 deploy at the end |
 
 ## Key Rules
 
@@ -54,6 +56,27 @@ Full process details: `references/process.md` and `references/phase2.md`.
 - Construct tweet links from `.id`: `https://x.com/HANDLE/status/ID`
 - Dedup against previous day's digest
 - Adapt batching to observed rate limits; report unavailable sources without inventing coverage.
+
+## Deploy (S3 static website — optional)
+
+If the user has configured a bucket (a `deploy.s3` block in `~/.no-more-fomo/config.yaml`,
+see `references/sources.md`, or a `BUCKET` env var), run the deploy as the final step of
+every digest, unless `--no-deploy` or `--no-save` was passed:
+
+```bash
+BUCKET=<bucket> AWS_PROFILE=<profile> AWS_DEFAULT_REGION=<region> \
+  bash /path/to/no-more-fomo/scripts/deploy-s3.sh   # syncs ~/no-more-fomo/*.html
+```
+
+- Recommend a **scoped IAM profile** whose policy only grants S3 on the one bucket —
+  never root/admin creds. One-time bucket bootstrap commands are commented at the
+  bottom of `deploy-s3.sh`.
+- The site is public-read over HTTP at
+  `http://<bucket>.s3-website-<region>.amazonaws.com/`. After deploying, tell the
+  user the live URL of today's dated page.
+- If the deploy fails (no profile, no network), report it but don't fail the whole
+  run — the local HTML is still there.
+- No bucket configured → skip silently.
 
 ## Scheduling
 
